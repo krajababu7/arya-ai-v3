@@ -1,0 +1,7 @@
+*.log
+*.bak*
+*.zip
+*.jpg
+arya_backups/
+.env
+__pycache__/
