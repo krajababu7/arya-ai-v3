@@ -8,7 +8,7 @@ def _call_gemini(prompt):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None, "GEMINI_API_KEY set nahi hai."
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}]
     }
