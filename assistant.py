@@ -1,3 +1,6 @@
+import arya_voice
+import arya_smart_pack as smart
+import arya_ai
 # --- ARYA ERROR LOGGER ---
 import traceback as _tb, datetime as _dt
 def log_error(context, err):
@@ -211,6 +214,12 @@ def offline_phone_control(q):
 # --- END ARYA UPGRADE ---
 
 def speak(text):
+    try:
+        print(f"ARYA: {text}")
+        arya_voice.speak_natural(text)
+        return
+    except Exception:
+        pass
     if USE_ELEVENLABS and 'elevenlabs_speak' in globals() and elevenlabs_speak(text):
         return
     print(f"\nArya ({current_mode}): {text}\n")
@@ -697,13 +706,57 @@ def telegram_loop():
                     except Exception as _e:
                         pass
                     continue
+                elif _t_low == "battery":
+                    try:
+                        _bo = subprocess.run(["termux-battery-status"], capture_output=True, text=True, timeout=8).stdout
+                        _bd = json.loads(_bo) if _bo.strip() else {}
+                        _bm = f"Battery: {_bd.get('percentage', '?')}% ({_bd.get('status', '')})"
+                        urllib.request.urlopen(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(_bm)}", timeout=10)
+                    except Exception:
+                        pass
+                    continue
+                elif _t_low in ["notes", "note"]:
+                    try:
+                        import arya_mega_pack as _mp
+                        _nm = _mp.read_notes_summary()
+                        urllib.request.urlopen(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(_nm[:3500])}", timeout=10)
+                    except Exception:
+                        pass
+                    continue
+                elif _t_low == "photo":
+                    try:
+                        _pp = "/data/data/com.termux/files/home/tg_cam.jpg"
+                        subprocess.run(["termux-camera-photo", "-c", "0", _pp], timeout=15)
+                        subprocess.run(["curl", "-s", "-X", "POST", f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto", "-F", f"chat_id={TELEGRAM_CHAT_ID}", "-F", f"photo=@{_pp}"], timeout=25)
+                    except Exception:
+                        pass
+                    continue
+                elif _t_low == "location":
+                    try:
+                        _lo = subprocess.run(["termux-location", "-p", "gps", "-r", "once"], capture_output=True, text=True, timeout=20).stdout
+                        urllib.request.urlopen(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(_lo[:3500] or 'Location unavailable')}", timeout=10)
+                    except Exception:
+                        pass
+                    continue
+                elif _t_low in ["backup", "zip backup"]:
+                    try:
+                        import arya_master_pack as _msp
+                        _zr = _msp.create_and_send_zip_backup()
+                        urllib.request.urlopen(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(str(_zr))}", timeout=10)
+                    except Exception:
+                        pass
+                    continue
                 elif _t_low in ["git backup", "github backup"]:
                     try:
-                        import arya_features as af
-                        _gr = af.auto_git_backup()
-                        urllib.request.urlopen(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(str(_gr))}", timeout=10)
-                    except Exception as _e:
-                        pass
+                        _go = subprocess.run(["bash", "/data/data/com.termux/files/home/git_sync.sh"], capture_output=True, text=True, timeout=30)
+                        _gm = (_go.stdout + _go.stderr).strip() or "Git sync done."
+                        urllib.request.urlopen(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(_gm[:3500])}", timeout=10)
+                    except Exception as _ge:
+                        try:
+                            import arya_config as _cfg
+                            _cfg.log_error("telegram.git_sync", _ge)
+                        except Exception:
+                            pass
                     continue
                 txt=msg.get("text","").strip()
                 def send_tg(reply):
@@ -1789,6 +1842,22 @@ def main():
                 continue
             elif master.resolve_alias(low):
                 speak(master.resolve_alias(low))
+                continue
+            elif any(k in low for k in ["chup ho jao", "sleep mode", "quiet mode"]):
+                speak("Theek hai, 60 second ke liye chup hoon.")
+                time.sleep(60)
+                continue
+            elif any(k in low for k in ["mausam", "weather", "barish"]):
+                speak(smart.get_live_weather())
+                continue
+            elif any(k in low for k in ["total kharcha", "kitna kharcha", "expense total"]):
+                speak(smart.get_total_expenses())
+                continue
+            elif any(k in low for k in ["rupaye", "kharcha add", "expense add"]):
+                speak(smart.add_smart_expense(low))
+                continue
+            elif "memory clear" in low or "bhool jao" in low:
+                speak(arya_ai.clear_memory())
                 continue
             elif "gaming mode" in low or "game mode" in low:
                 speak(app_pack.enable_gaming_mode())
