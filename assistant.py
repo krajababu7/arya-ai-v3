@@ -1,3 +1,5 @@
+import arya_notify
+import arya_vision
 import arya_actions
 import arya_music
 import arya_voice
@@ -1758,6 +1760,17 @@ def main():
         while True:
             is_active = time.time() < active_until
             user_text = listen(active=is_active)
+            if user_text and any(k in user_text.lower() for k in ["ye kya hai", "yeh kya hai", "camera", "photo dekho", "saamne kya hai", "read photo"]):
+                _vis_ans = arya_vision.analyze_camera(user_text)
+                print("ARYA: " + _vis_ans)
+                speak(_vis_ans)
+                continue
+            if user_text and any(k in user_text.lower() for k in ["notification", "naya message", "messages padho", "kisne call"]):
+                _kw = "whatsapp" if "whatsapp" in user_text.lower() else None
+                _not_ans = arya_notify.read_notifications(_kw)
+                print("ARYA: " + _not_ans)
+                speak(_not_ans)
+                continue
             if user_text:
                 _act_ans = arya_actions.handle_all(user_text)
                 if _act_ans:
