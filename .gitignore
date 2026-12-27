@@ -1,7 +1,10 @@
+arya_v3.db
+arya_memory.json
+arya_notes.txt
+arya_expenses.txt
 *.log
-*.bak*
-*.zip
-*.jpg
+*.mp3
 arya_backups/
 .env
-__pycache__/
+.bashrc
+*.bak*
