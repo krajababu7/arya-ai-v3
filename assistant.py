@@ -1657,6 +1657,12 @@ def get_mode_instruction():
     return "Jawab natural, friendly aur female tone mein do. "
 
 def ask_gemini(user_text):
+    # RAJ_CREATOR_CHECK
+    _q = str(user_text).lower()
+    if any(k in _q for k in ["kisne banaya", "tumhe kisne", "tumko kisne", "creator", "developer", "kaun banaya"]):
+        _ans = "Rajababu, mujhe aapne yani Rajababu Kumar ne banaya hai."
+        speak(_ans)
+        return _ans
     global chat_history
     chat_history.append(f"Rajababu: {user_text}")
     if len(chat_history) > 20:
