@@ -1,3 +1,4 @@
+import arya_actions
 import arya_music
 import arya_voice
 import arya_smart_pack as smart
@@ -1757,6 +1758,12 @@ def main():
         while True:
             is_active = time.time() < active_until
             user_text = listen(active=is_active)
+            if user_text:
+                _act_ans = arya_actions.handle_all(user_text)
+                if _act_ans:
+                    print("ARYA: " + _act_ans)
+                    speak(_act_ans)
+                    continue
             if user_text and any(k in user_text.lower() for k in ["song", "gaana", "gana", "music", "chala", "play", "dusra", "doosra", "next", "change", "agla"]):
                 q = user_text.lower()
                 for w in ["youtube kholo", "youtube", "usmein", "usme", "kholo", "play", "karo", "chala", "banao", "sunao", "arya", "hey"]:
