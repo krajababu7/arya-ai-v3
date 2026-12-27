@@ -1,3 +1,5 @@
+import arya_hud
+import arya_monitor
 import arya_notify
 import arya_vision
 import arya_actions
@@ -1742,6 +1744,13 @@ def handle_live_interpreter(user_text):
 # ==================== END ARYA ULTRA PRO ADDONS ====================
 
 def main():
+    try:
+        _mon = arya_monitor.ProactiveMonitor(speak, interval=45)
+        _mon.start()
+    except Exception as _e:
+        print(f"[MONITOR WARN] {_e}")
+    arya_monitor.start_monitor(speak, interval=30)
+    arya_hud.start_hud(5000)
     ultra.start_battery_monitor(speak)
     global USE_ELEVENLABS
     global current_mode
