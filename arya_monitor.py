@@ -86,3 +86,12 @@ class ProactiveMonitor:
 
     def stop(self):
         self.running = False
+
+_global_monitor = None
+
+def start_monitor(speak_fn, interval=30):
+    global _global_monitor
+    if _global_monitor is None:
+        _global_monitor = ProactiveMonitor(speak_fn, interval=interval)
+        _global_monitor.start()
+    return _global_monitor

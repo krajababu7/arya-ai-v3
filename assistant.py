@@ -1,3 +1,5 @@
+import time as _t
+LAST_SPOKEN = ""
 import arya_duck
 import arya_log
 import arya_hud
@@ -234,6 +236,8 @@ def offline_phone_control(q):
 # --- END ARYA UPGRADE ---
 
 def speak(text):
+    global LAST_SPOKEN
+    LAST_SPOKEN = str(text).lower()
     try:
         print(f"ARYA: {text}")
         arya_voice.speak_natural(text)
@@ -270,7 +274,9 @@ def listen(active=False):
             text=True,
             timeout=15
         )
-        return result.stdout.strip()
+        _txt = (result.stdout or "").strip()
+        if _txt: print(f"[DEBUG_MIC] {_txt}")
+        return _txt
     except Exception as e:
         print(f"Mic error: {e}")
         try:
@@ -1333,7 +1339,7 @@ def nightly_summary_monitor():
         time.sleep(30)
 
 
-def ask_backup_ai(prompt):
+def ask_backup_ai(user_text):
     groq_key = os.environ.get("GROQ_API_KEY", "")
     or_key = os.environ.get("OPENROUTER_API_KEY", "")
     # 1. Try Groq first (ultra fast)
@@ -1672,7 +1678,7 @@ def ask_gemini(user_text):
         arya_log.push("ARYA", reply)
     except Exception as e:
         print(f"API Error: {e}")
-        fb = ask_backup_ai(prompt) if "ask_backup_ai" in globals() else None
+        fb = ask_backup_ai(user_text) if "ask_backup_ai" in globals() else None
         if fb:
             speak(fb)
             arya_log.push("ARYA", fb)
@@ -1923,9 +1929,13 @@ def main():
     try:
         while True:
             is_active = time.time() < active_until
-            arya_duck.duck(2)
             user_text = listen(active=is_active)
-            arya_duck.restore()
+            if user_text and LAST_SPOKEN:
+                _u = [w for w in user_text.lower().split() if len(w) > 2]
+                if _u and sum(1 for w in _u if w in LAST_SPOKEN) / len(_u) >= 0.6:
+                    print(f"[ECHO IGNORED] {user_text}")
+                    continue
+
             if user_text: arya_log.push("YOU", user_text)
             if user_text and any(k in user_text.lower() for k in ["ye kya hai", "yeh kya hai", "camera", "photo dekho", "saamne kya hai", "read photo"]):
                 _vis_ans = arya_vision.analyze_camera(user_text)

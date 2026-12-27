@@ -108,3 +108,20 @@ if __name__ == "__main__":
     port = 5050
     print(f"[OK] ARYA HUD running at http://localhost:{port}")
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+
+import threading
+
+_hud_started = False
+
+def start_hud(port=5000):
+    global _hud_started
+    if _hud_started:
+        return
+    _hud_started = True
+    def _run():
+        try:
+            print(f"[OK] ARYA HUD running at http://localhost:{port}")
+            HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+        except Exception as e:
+            print(f"[HUD WARN] {e}")
+    threading.Thread(target=_run, daemon=True).start()

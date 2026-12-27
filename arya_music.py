@@ -12,13 +12,21 @@ NOISE_WORDS = [
     "karo", "chala", "banao", "sunao", "arya", "hey", "cut", "kar",
     "diya", "hun", "hoon", "aur", "dusra", "doosra", "next", "change",
     "alag", "agla", "wala", "koi", "achcha", "achha", "badlo", "badal",
-    "song", "gaana", "gana", "music"
+    "song", "gaana", "gana", "gane", "music"
 ]
 
 def _open_in_rvx(url):
     for pkg in RVX_PACKAGES:
+        # FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP se purana video hat kar naya play hota hai
         res = subprocess.run(
-            ["am", "start", "-p", pkg, "-a", "android.intent.action.VIEW", "-d", url],
+            [
+                "am", "start",
+                "-a", "android.intent.action.VIEW",
+                "-d", url,
+                "-p", pkg,
+                "-f", "0x14000000",
+                "--activity-clear-top"
+            ],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10
         )
         if res.returncode == 0:
@@ -63,29 +71,26 @@ def play_youtube_song(raw_text):
     cleaned = _clean_query(raw_text)
     st = _load_state()
 
-    # Case 1: User ne "dusra song" / "next song" bola aur naya topic nahi diya
+    # Case 1: "dusra song" / "next song"
     if is_next and not cleaned and st.get("ids"):
         ids = st["ids"]
         idx = (st.get("idx", 0) + 1) % len(ids)
         q = st.get("query", "song")
         _save_state(ids, idx, q)
-        url = f"https://www.youtube.com/watch?v={ids[idx]}"
-        _open_in_rvx(url)
+        _open_in_rvx(f"https://www.youtube.com/watch?v={ids[idx]}")
         return f"RVX par agla '{q}' play kar rahi hoon ({idx + 1}/{len(ids)})."
 
-    # Case 2: Naya song search (ya "dusra bhojpuri song")
+    # Case 2: Naya song search
     q = cleaned or (st.get("query") if is_next else "hindi song") or "hindi song"
     try:
         ids = _search_ids(q + " song")
         if ids:
-            # Agar same query hai aur "dusra" bola hai to index aage badhao
             if is_next and q == st.get("query") and st.get("ids"):
                 idx = (st.get("idx", 0) + 1) % len(ids)
             else:
                 idx = 0
             _save_state(ids, idx, q)
-            url = f"https://www.youtube.com/watch?v={ids[idx]}"
-            _open_in_rvx(url)
+            _open_in_rvx(f"https://www.youtube.com/watch?v={ids[idx]}")
             return f"RVX par '{q}' play kar rahi hoon ({idx + 1}/{len(ids)})."
     except Exception:
         pass
