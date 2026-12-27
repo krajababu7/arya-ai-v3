@@ -1,3 +1,5 @@
+import arya_duck
+import arya_log
 import arya_hud
 import arya_monitor
 import arya_notify
@@ -103,12 +105,14 @@ def open_app(app_name):
         # Fallback: direct URL ya intent try karo
         subprocess.run(["termux-open-url", f"https://www.{name.replace(' ', '')}.com"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak(f"{app_name} kholne ki koshish kar rahi hoon.")
+        arya_log.push("ARYA", f"{app_name} kholne ki koshish kar rahi hoon.")
         return
     try:
         r = subprocess.run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"], capture_output=True, text=True, timeout=15)
         if r.returncode != 0:
             subprocess.run(["am", "start", "--user", "0", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
         speak(f"{app_name} khol rahi hoon.")
+        arya_log.push("ARYA", f"{app_name} khol rahi hoon.")
     except Exception:
         speak(f"{app_name} open nahi ho paya, kripya manually check karein.")
 
@@ -122,8 +126,10 @@ def insta_smart_comment(topic="a great post"):
         subprocess.run(["termux-clipboard-set", comment], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["am", "broadcast", "-a", "com.arya.INSTA_AUTO"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak(f"Comment copy kar diya hai: {comment}. Ab Instagram open kar rahi hoon.")
+        arya_log.push("ARYA", f"Comment copy kar diya hai: {comment}. Ab Instagram open kar rahi hoon.")
     except Exception:
         speak("Comment banane mein dikkat aayi.")
+        arya_log.push("ARYA", "Comment banane mein dikkat aayi.")
 
 # --- ARYA UPGRADE: MEMORY + OFFLINE PHONE CONTROL ---
 import json, datetime
@@ -172,10 +178,12 @@ def offline_phone_control(q):
     if any(w in ql for w in ["torch on", "flashlight on", "light on", "torch jalao", "flash jalao"]):
         subprocess.run(["termux-torch", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak("Torch on kar di hai.")
+        arya_log.push("ARYA", "Torch on kar di hai.")
         return True
     if any(w in ql for w in ["torch off", "flashlight off", "light off", "torch band", "flash band"]):
         subprocess.run(["termux-torch", "off"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak("Torch band kar di hai.")
+        arya_log.push("ARYA", "Torch band kar di hai.")
         return True
     # Battery
     if any(w in ql for w in ["battery", "charge", "kitna percent"]):
@@ -190,26 +198,32 @@ def offline_phone_control(q):
             else:
                 msg += "."
             speak(msg)
+            arya_log.push("ARYA", msg)
         except Exception:
             speak("Battery status nahi mil paya.")
+            arya_log.push("ARYA", "Battery status nahi mil paya.")
         return True
     # Time / Date
     if any(w in ql for w in ["time kya", "kitna baja", "samay", "what time"]):
         now = datetime.datetime.now().strftime("%I:%M %p")
         speak(f"Abhi {now} baje hain.")
+        arya_log.push("ARYA", f"Abhi {now} baje hain.")
         return True
     if any(w in ql for w in ["date kya", "aaj kaun si tarikh", "today date", "aaj date"]):
         today = datetime.datetime.now().strftime("%d %B %Y")
         speak(f"Aaj {today} hai.")
+        arya_log.push("ARYA", f"Aaj {today} hai.")
         return True
     # Volume
     if any(w in ql for w in ["volume full", "awaz full", "volume max"]):
         subprocess.run(["termux-volume", "music", "15"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak("Volume full kar diya hai.")
+        arya_log.push("ARYA", "Volume full kar diya hai.")
         return True
     if any(w in ql for w in ["volume low", "awaz kam", "volume kam"]):
         subprocess.run(["termux-volume", "music", "4"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak("Volume kam kar diya hai.")
+        arya_log.push("ARYA", "Volume kam kar diya hai.")
         return True
     # Memory Clear
     if any(w in ql for w in ["memory clear", "sab bhool jao", "reset chat"]):
@@ -317,6 +331,7 @@ def play_background_music(query):
         speak("Kaun sa gaana background mein chalana hai, Rajababu?")
         return
     speak(f"{clean_q} background mein play kar rahi hoon. Rokne ke liye 'gaana roko' bolna.")
+    arya_log.push("ARYA", f"{clean_q} background mein play kar rahi hoon. Rokne ke liye 'gaana roko' bolna.")
     try:
         res = subprocess.run(
             ["yt-dlp", f"ytsearch1:{clean_q}", "-f", "bestaudio", "-g", "--no-warnings"],
@@ -329,15 +344,18 @@ def play_background_music(query):
     except Exception as e:
         print(f"Background Music Error: {e}")
         speak("Background mein gaana chalane mein dikkat aayi.")
+        arya_log.push("ARYA", "Background mein gaana chalane mein dikkat aayi.")
 
 def open_youtube(query):
     clean_q = clean_query(query)
     if not clean_q:
         speak("YouTube khol rahi hoon.")
+        arya_log.push("ARYA", "YouTube khol rahi hoon.")
         subprocess.run(["termux-open-url", "vnd.youtube://"])
         input("\n[YouTube khul gaya... Dobara sunne ke liye Enter dabayein] ")
         return
     speak(f"Main {clean_q} play kar raha hoon.")
+    arya_log.push("ARYA", f"Main {clean_q} play kar raha hoon.")
     try:
         res = subprocess.run(
             ["yt-dlp", f"ytsearch1:{clean_q}", "--get-id", "--no-warnings"],
@@ -362,9 +380,11 @@ def handle_wifi_info():
         ip = info.get("ip", "Unknown")
         speed = info.get("link_speed_mbps", "?")
         speak(f"Aap {ssid} Wi-Fi se jude hain. Aapka IP address {ip} hai aur link speed {speed} Mbps hai.")
+        arya_log.push("ARYA", f"Aap {ssid} Wi-Fi se jude hain. Aapka IP address {ip} hai aur link speed {speed} Mbps hai.")
     except Exception as e:
         print(f"Wi-Fi error: {e}")
         speak("Wi-Fi info nahi mil payi. Check karein ki Wi-Fi ON hai aur Termux:API permission hai.")
+        arya_log.push("ARYA", "Wi-Fi info nahi mil payi. Check karein ki Wi-Fi ON hai aur Termux:API permission hai.")
 
 def handle_good_morning():
     now = datetime.datetime.now()
@@ -397,11 +417,13 @@ def handle_good_morning():
         pass
 
     speak(brief)
+    arya_log.push("ARYA", brief)
 
 def handle_call(query):
     digits = "".join(re.findall(r"\d+", query))
     if len(digits) >= 10:
         speak(f"{digits} par call laga rahi hoon.")
+        arya_log.push("ARYA", f"{digits} par call laga rahi hoon.")
         subprocess.run(["termux-telephony-call", digits])
         return
     name = clean_query(query, ["lagao", "laga", "dial", "कॉल", "फोन"])
@@ -415,12 +437,15 @@ def handle_call(query):
             if name in c.get("name", "").lower():
                 number = c.get("number", "").replace(" ", "")
                 speak(f"{c.get('name')} ko call laga rahi hoon.")
+                arya_log.push("ARYA", f"{c.get('name')} ko call laga rahi hoon.")
                 subprocess.run(["termux-telephony-call", number])
                 return
         speak(f"Contacts mein {name} naam nahi mila.")
+        arya_log.push("ARYA", f"Contacts mein {name} naam nahi mila.")
     except Exception as e:
         print(f"Call error: {e}")
         speak("Contacts access karne mein dikkat aayi.")
+        arya_log.push("ARYA", "Contacts access karne mein dikkat aayi.")
 
 
 def handle_send_sms(query):
@@ -435,11 +460,14 @@ def handle_send_sms(query):
         try:
             subprocess.run(["termux-sms-send", "-n", num, msg], timeout=10)
             speak(f"{num} par SMS bhej diya: {msg}")
+            arya_log.push("ARYA", f"{num} par SMS bhej diya: {msg}")
         except Exception as e:
             print(f"SMS send error: {e}")
             speak("SMS bhejne mein dikkat aayi. Termux:API SMS permission check karein.")
+            arya_log.push("ARYA", "SMS bhejne mein dikkat aayi. Termux:API SMS permission check karein.")
     else:
         speak("SMS bhejne ke liye 10 digit ka number bhi boliye.")
+        arya_log.push("ARYA", "SMS bhejne ke liye 10 digit ka number bhi boliye.")
 
 def handle_sms():
     try:
@@ -447,16 +475,19 @@ def handle_sms():
         msgs = json.loads(res.stdout)
         if not msgs:
             speak("Koi naya message nahi mila.")
+            arya_log.push("ARYA", "Koi naya message nahi mila.")
             return
         latest = msgs[0]
         speak(f"Aakhiri message {latest.get('number', 'Unknown')} se aaya hai: {latest.get('body', '')[:150]}")
     except Exception as e:
         print(f"SMS error: {e}")
         speak("SMS padhne mein dikkat aayi.")
+        arya_log.push("ARYA", "SMS padhne mein dikkat aayi.")
 
 def handle_location():
     try:
         speak("Location check kar rahi hoon.")
+        arya_log.push("ARYA", "Location check kar rahi hoon.")
         res = subprocess.run(["termux-location"], capture_output=True, text=True, timeout=15)
         loc = json.loads(res.stdout)
         lat, lon = loc.get("latitude"), loc.get("longitude")
@@ -466,9 +497,11 @@ def handle_location():
             input("\n[Maps khul gaya... Dobara sunne ke liye Enter dabayein] ")
         else:
             speak("Location nahi mil payi.")
+            arya_log.push("ARYA", "Location nahi mil payi.")
     except Exception as e:
         print(f"Location error: {e}")
         speak("Location access karne mein error aaya.")
+        arya_log.push("ARYA", "Location access karne mein error aaya.")
 
 def handle_camera(low):
     cam_id = "1" if any(w in low for w in ["selfie", "front", "aage"]) else "0"
@@ -477,15 +510,18 @@ def handle_camera(low):
     try:
         subprocess.run(["termux-camera-photo", "-c", cam_id, filename], timeout=10)
         speak("Photo save ho gayi.")
+        arya_log.push("ARYA", "Photo save ho gayi.")
         print(f"Saved: {filename}")
     except Exception as e:
         print(f"Camera error: {e}")
         speak("Photo lene mein dikkat aayi.")
+        arya_log.push("ARYA", "Photo lene mein dikkat aayi.")
 
 def handle_timer(query):
     nums = re.findall(r"\d+", query)
     if not nums:
         speak("Kitne minute ya second ka timer lagana hai?")
+        arya_log.push("ARYA", "Kitne minute ya second ka timer lagana hai?")
         return
     val = int(nums[0])
     is_sec = any(w in query.lower() for w in ["sec", "second", "सेकंड"])
@@ -496,6 +532,7 @@ def handle_timer(query):
     def _alert():
         time.sleep(seconds)
         speak(f"Rajababu! Aapka {val} {unit} ka timer poora ho gaya hai.")
+        arya_log.push("ARYA", f"Rajababu! Aapka {val} {unit} ka timer poora ho gaya hai.")
 
     threading.Thread(target=_alert, daemon=True).start()
 
@@ -508,13 +545,16 @@ def tell_time_date(low):
 
 def get_weather():
     speak("Mausam check kar rahi hoon.")
+    arya_log.push("ARYA", "Mausam check kar rahi hoon.")
     try:
         req = urllib.request.Request("https://wttr.in/?format=%C+%t", headers={"User-Agent": "curl/7.68.0"})
         with urllib.request.urlopen(req, timeout=8) as resp:
             speak(f"Abhi bahar ka mausam hai: {resp.read().decode('utf-8').strip()}")
+            arya_log.push("ARYA", f"Abhi bahar ka mausam hai: {resp.read().decode('utf-8').strip()}")
     except Exception as e:
         print(f"Weather error: {e}")
         speak("Abhi mausam ki jankari nahi mil pa rahi hai.")
+        arya_log.push("ARYA", "Abhi mausam ki jankari nahi mil pa rahi hai.")
 
 _CACHED_NEWS = []
 _NEWS_TIME = 0
@@ -537,8 +577,10 @@ def _refresh_news_bg():
 def get_news():
     if _CACHED_NEWS:
         speak("Aaj ki top 3 khabrein hain: " + ". ".join(_CACHED_NEWS))
+        arya_log.push("ARYA", "Aaj ki top 3 khabrein hain: " + ". ".join(_CACHED_NEWS))
         return
     speak("Aaj ki taaza khabrein bata rahi hoon.")
+    arya_log.push("ARYA", "Aaj ki taaza khabrein bata rahi hoon.")
     try:
         with urllib.request.urlopen("https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi", timeout=6) as resp:
             root = ET.fromstring(resp.read())
@@ -546,10 +588,13 @@ def get_news():
         headlines = [item.find("title").text.split(" - ")[0].strip() for item in items if item.find("title") is not None]
         if headlines:
             speak("Top 3 khabrein hain: " + ". ".join(headlines))
+            arya_log.push("ARYA", "Top 3 khabrein hain: " + ". ".join(headlines))
         else:
             speak("Abhi koi khabar nahi mili.")
+            arya_log.push("ARYA", "Abhi koi khabar nahi mili.")
     except Exception:
         speak("News laane mein thodi dikkat aayi.")
+        arya_log.push("ARYA", "News laane mein thodi dikkat aayi.")
 
 def handle_battery():
     try:
@@ -560,47 +605,59 @@ def handle_battery():
         msg = f"Aapke phone ki battery {pct} percent hai"
         msg += " aur charging par hai." if status == "CHARGING" else "."
         speak(msg)
+        arya_log.push("ARYA", msg)
     except Exception as e:
         print(f"Battery error: {e}")
         speak("Battery status nahi padh pa rahi.")
+        arya_log.push("ARYA", "Battery status nahi padh pa rahi.")
 
 def handle_torch(low):
     if any(w in low for w in ["off", "band", "bujha"]):
         subprocess.run(["termux-torch", "off"])
         speak("Torch band kar di.")
+        arya_log.push("ARYA", "Torch band kar di.")
     else:
         subprocess.run(["termux-torch", "on"])
         speak("Torch chalu kar di.")
+        arya_log.push("ARYA", "Torch chalu kar di.")
 
 def handle_volume(low):
     try:
         if any(w in low for w in ["full", "zyada", "badha", "100", "max"]):
             subprocess.run(["termux-volume", "music", "15"])
             speak("Volume full kar diya.")
+            arya_log.push("ARYA", "Volume full kar diya.")
         elif any(w in low for w in ["kam", "low", "mute", "zero"]):
             subprocess.run(["termux-volume", "music", "3"])
             speak("Volume kam kar diya.")
+            arya_log.push("ARYA", "Volume kam kar diya.")
         else:
             subprocess.run(["termux-volume", "music", "8"])
             speak("Volume medium par set kar diya.")
+            arya_log.push("ARYA", "Volume medium par set kar diya.")
     except Exception as e:
         print(f"Volume error: {e}")
         speak("Volume change karne mein error aaya.")
+        arya_log.push("ARYA", "Volume change karne mein error aaya.")
 
 def handle_brightness(low):
     try:
         if any(w in low for w in ["full", "zyada", "badha", "max"]):
             subprocess.run(["termux-brightness", "255"])
             speak("Brightness full kar di.")
+            arya_log.push("ARYA", "Brightness full kar di.")
         elif any(w in low for w in ["kam", "low", "dim"]):
             subprocess.run(["termux-brightness", "50"])
             speak("Brightness kam kar di.")
+            arya_log.push("ARYA", "Brightness kam kar di.")
         else:
             subprocess.run(["termux-brightness", "140"])
             speak("Brightness normal kar di.")
+            arya_log.push("ARYA", "Brightness normal kar di.")
     except Exception as e:
         print(f"Brightness error: {e}")
         speak("Brightness change karne mein error aaya.")
+        arya_log.push("ARYA", "Brightness change karne mein error aaya.")
 
 def handle_expense(query, low):
     if any(w in low for w in ["total","kitna hua","hisab batao","kharcha batao","summary","dikhao"]):
@@ -613,6 +670,7 @@ def handle_expense(query, low):
                 ls.append(l); m=re.search(r"(\d+)",l.split("|")[-1])
                 if m: t+=int(m.group(1))
         speak(f"Total kharcha {t} rupaye hai. Aakhiri entry: {ls[-1] if ls else None}.")
+        arya_log.push("ARYA", f"Total kharcha {t} rupaye hai. Aakhiri entry: {ls[-1] if ls else None}.")
     else:
         ns=re.findall(r"\d+",query)
         if not ns: speak("Kitne rupaye ka kharcha likhna hai?"); return
@@ -668,6 +726,7 @@ def launch_app(low):
     for k,pkg in apps.items():
         if k in low:
             speak(f"{k} khol rahi hoon.")
+            arya_log.push("ARYA", f"{k} khol rahi hoon.")
             subprocess.run(["monkey","-p",pkg,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
             return True
     return False
@@ -681,10 +740,12 @@ def handle_volume_step(low):
             nv=min(15,cur+2)
             subprocess.run(["termux-volume","music",str(nv)])
             speak(f"Volume badha kar {nv} kar diya.")
+            arya_log.push("ARYA", f"Volume badha kar {nv} kar diya.")
         elif any(w in low for w in ["kam","down","dheere","कम","नीचे"]):
             nv=max(0,cur-2)
             subprocess.run(["termux-volume","music",str(nv)])
             speak(f"Volume kam kar ke {nv} kar diya.")
+            arya_log.push("ARYA", f"Volume kam kar ke {nv} kar diya.")
         else:
             return False
         return True
@@ -777,6 +838,7 @@ def telegram_loop():
                     send_tg(f"https://www.google.com/maps?q={r.get("latitude")},{r.get("longitude")}")
                 elif txt.startswith("/say "):
                     speak(txt[5:])
+                    arya_log.push("ARYA", txt[5:])
                     send_tg("Bol diya!")
                 elif txt=="/photo":
                     fn=os.path.expanduser(f"~/arya_tg_{int(time.time())}.jpg")
@@ -794,6 +856,7 @@ def telegram_loop():
                     fn=os.path.expanduser(f"~/arya_intruder_{int(time.time())}.jpg")
                     subprocess.run(["termux-camera-photo","-c","1",fn],timeout=10)
                     speak("Alert! Security alarm baj raha hai!")
+                    arya_log.push("ARYA", "Alert! Security alarm baj raha hai!")
                     if os.path.exists(fn):
                         subprocess.run(["curl","-s","-X","POST",f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto","-F",f"chat_id={TELEGRAM_CHAT_ID}","-F",f"photo=@{fn}"],stdout=subprocess.DEVNULL)
                         os.remove(fn)
@@ -824,6 +887,7 @@ def handle_facts(query, low):
         if fact:
             save_fact(fact)
             speak(f"Hamesha ke liye yaad rakh liya: {fact}")
+            arya_log.push("ARYA", f"Hamesha ke liye yaad rakh liya: {fact}")
         else:
             speak("Kya yaad rakhna hai, Rajababu?")
         return True
@@ -831,8 +895,10 @@ def handle_facts(query, low):
         facts = load_facts()
         if facts:
             speak("Mujhe ye baatein yaad hain: " + ". ".join(facts[-5:]))
+            arya_log.push("ARYA", "Mujhe ye baatein yaad hain: " + ". ".join(facts[-5:]))
         else:
             speak("Abhi koi permanent fact save nahi hai.")
+            arya_log.push("ARYA", "Abhi koi permanent fact save nahi hai.")
         return True
     return False
 
@@ -857,11 +923,13 @@ def handle_whatsapp(query):
     digits = "".join(re.findall(r"\d+", query))
     if len(digits) < 10:
         speak("WhatsApp bhejne ke liye 10 digit ka number bhi boliye.")
+        arya_log.push("ARYA", "WhatsApp bhejne ke liye 10 digit ka number bhi boliye.")
         return
     num = "91" + digits[-10:]
     msg = re.sub(r".*(whatsapp|मैसेज|message|bhejo|karo)", "", query, flags=re.IGNORECASE).strip(" ,.:-")
     url = f"https://wa.me/{num}?text={urllib.parse.quote(msg)}"
     speak(f"WhatsApp chat khol rahi hoon.")
+    arya_log.push("ARYA", f"WhatsApp chat khol rahi hoon.")
     subprocess.run(["termux-open-url", url])
 
 def check_internet():
@@ -885,9 +953,11 @@ def handle_morning_briefing():
     total = get_total_expense()
     rem_count = len(REMINDERS) if "REMINDERS" in globals() else 0
     speak(f"Good morning Rajababu! Aaj {date_str} hai aur abhi {time_str} baje hain. Battery {b} percent hai. Aapka total kharcha {total} rupaye hai aur {rem_count} reminders set hain.")
+    arya_log.push("ARYA", f"Good morning Rajababu! Aaj {date_str} hai aur abhi {time_str} baje hain. Battery {b} percent hai. Aapka total kharcha {total} rupaye hai aur {rem_count} reminders set hain.")
 
 def handle_gaming_mode():
     speak("Gaming mode on kar rahi hoon! Volume badha kar Free Fire khol rahi hoon.")
+    arya_log.push("ARYA", "Gaming mode on kar rahi hoon! Volume badha kar Free Fire khol rahi hoon.")
     subprocess.run(["termux-volume", "music", "13"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(["monkey", "-p", "com.dts.freefireth", "-c", "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(["monkey", "-p", "com.dts.freefiremax", "-c", "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -909,10 +979,13 @@ def handle_diary(query, low):
                 lines = [ln.strip() for ln in f if ln.strip()]
             if lines:
                 speak("Aakhiri diary entry hai: " + lines[-1])
+                arya_log.push("ARYA", "Aakhiri diary entry hai: " + lines[-1])
             else:
                 speak("Diary abhi khali hai.")
+                arya_log.push("ARYA", "Diary abhi khali hai.")
         else:
             speak("Abhi koi diary entry save nahi hai.")
+            arya_log.push("ARYA", "Abhi koi diary entry save nahi hai.")
         return True
     return False
 
@@ -923,6 +996,7 @@ def handle_quick_math(query):
         base, pct = float(m_pct.group(1)), float(m_pct.group(2))
         ans = (base * pct) / 100
         speak(f"{base} ka {pct} percent {ans:g} hota hai.")
+        arya_log.push("ARYA", f"{base} ka {pct} percent {ans:g} hota hai.")
         return True
     m_expr = re.search(r"(\d+(?:\.\d+)?)\s*([+\-*/x×])\s*(\d+(?:\.\d+)?)", query)
     if m_expr:
@@ -933,6 +1007,7 @@ def handle_quick_math(query):
         elif op == "/": ans = a / b if b != 0 else 0
         else: return False
         speak(f"Iska jawab {ans:g} hai.")
+        arya_log.push("ARYA", f"Iska jawab {ans:g} hai.")
         return True
     return False
 
@@ -965,6 +1040,7 @@ def handle_phone_health():
     except Exception as e:
         print(f"Health error: {e}")
         speak("Phone status check karne mein dikkat aayi.")
+        arya_log.push("ARYA", "Phone status check karne mein dikkat aayi.")
 
 def handle_image_prompt(query):
     topic = re.sub(r".*(prompt likho|wallpaper idea|image prompt|प्रॉम्प्ट लिखो)", "", query, flags=re.IGNORECASE).strip(" ,.:-")
@@ -972,6 +1048,7 @@ def handle_image_prompt(query):
         speak("Kis topic par AI image prompt banana hai, Rajababu?")
         return
     speak("Cinematic AI prompt bana rahi hoon.")
+    arya_log.push("ARYA", "Cinematic AI prompt bana rahi hoon.")
     try:
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
@@ -983,9 +1060,11 @@ def handle_image_prompt(query):
             ru = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote('AI Image Prompt:\n' + prompt_text)}"
             urllib.request.urlopen(ru, timeout=8)
         speak("Prompt clipboard aur Telegram par bhej diya hai!")
+        arya_log.push("ARYA", "Prompt clipboard aur Telegram par bhej diya hai!")
     except Exception as e:
         print(f"Prompt error: {e}")
         speak("Prompt banane mein thodi dikkat aayi.")
+        arya_log.push("ARYA", "Prompt banane mein thodi dikkat aayi.")
 
 def handle_focus_timer(query):
     m = re.search(r"(\d+)", query)
@@ -1042,6 +1121,7 @@ def handle_voice_call(query):
     digits = "".join(re.findall(r"\d+", name))
     if len(digits) >= 10:
         speak(f"{digits[:10]} par call laga rahi hoon.")
+        arya_log.push("ARYA", f"{digits[:10]} par call laga rahi hoon.")
         subprocess.run(["termux-telephony-call", digits[:10]])
         return
     try:
@@ -1052,12 +1132,15 @@ def handle_voice_call(query):
             num = ct.get("number", "")
             if name.lower() in cname.lower() and num:
                 speak(f"{cname} ko call laga rahi hoon.")
+                arya_log.push("ARYA", f"{cname} ko call laga rahi hoon.")
                 subprocess.run(["termux-telephony-call", num])
                 return
         speak(f"Contacts mein {name} nahi mila.")
+        arya_log.push("ARYA", f"Contacts mein {name} nahi mila.")
     except Exception as e:
         print(f"Call error: {e}")
         speak("Contact read karne mein dikkat aayi. Termux:API permission check karein.")
+        arya_log.push("ARYA", "Contact read karne mein dikkat aayi. Termux:API permission check karein.")
 
 def handle_live_translate(query):
     target = "English"
@@ -1068,6 +1151,7 @@ def handle_live_translate(query):
     text = re.sub(r".*(translate karo|mein bolo|translate|अनुवाद करो|में बोलो)", "", query, flags=re.IGNORECASE).strip(" ,.:-")
     if not text:
         speak(f"{target} mein kya translate karna hai?")
+        arya_log.push("ARYA", f"{target} mein kya translate karna hai?")
         return
     try:
         response = client.models.generate_content(
@@ -1077,20 +1161,25 @@ def handle_live_translate(query):
         ans = response.text.strip()
         subprocess.run(["termux-clipboard-set", ans], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         speak(ans)
+        arya_log.push("ARYA", ans)
     except Exception as e:
         print(f"Translate error: {e}")
         speak("Translate karne mein dikkat aayi.")
+        arya_log.push("ARYA", "Translate karne mein dikkat aayi.")
 
 def handle_offline_fallback(low):
     if "time" in low or "samay" in low or "baje" in low:
         speak(f"Abhi {datetime.datetime.now().strftime('%I:%M %p')} baje hain.")
+        arya_log.push("ARYA", f"Abhi {datetime.datetime.now().strftime('%I:%M %p')} baje hain.")
         return True
     elif "battery" in low:
         try:
             b = json.loads(subprocess.run(["termux-battery-status"], capture_output=True, text=True, timeout=3).stdout).get("percentage", "?")
             speak(f"Battery {b} percent hai.")
+            arya_log.push("ARYA", f"Battery {b} percent hai.")
         except Exception:
             speak("Battery status nahi mil paya.")
+            arya_log.push("ARYA", "Battery status nahi mil paya.")
         return True
     elif "joke" in low or "chutkula" in low:
         speak("Offline joke: Programmer ko neend nahi aati, kyunki uske dimag mein infinite loop chalta rehta hai!")
@@ -1100,6 +1189,7 @@ def handle_offline_fallback(low):
 
 def handle_weather():
     speak("Mausam check kar rahi hoon.")
+    arya_log.push("ARYA", "Mausam check kar rahi hoon.")
     try:
         loc_out = subprocess.run(["termux-location", "-p", "network", "-r", "last"], capture_output=True, text=True, timeout=6).stdout
         loc = json.loads(loc_out) if loc_out.strip() else {}
@@ -1115,12 +1205,15 @@ def handle_weather():
             speak(f"Abhi temperature {temp} degree Celsius hai, hawa ki speed {wind} kilometer per hour hai. {rain_msg}")
         else:
             speak("Location nahi mil payi. Termux:API location permission on karein.")
+            arya_log.push("ARYA", "Location nahi mil payi. Termux:API location permission on karein.")
     except Exception as e:
         print(f"Weather error: {e}")
         speak("Mausam check karne mein thodi dikkat aayi.")
+        arya_log.push("ARYA", "Mausam check karne mein thodi dikkat aayi.")
 
 def handle_good_night():
     speak("Good night Rajababu! Volume low kar rahi hoon. Kal milte hain!")
+    arya_log.push("ARYA", "Good night Rajababu! Volume low kar rahi hoon. Kal milte hain!")
     subprocess.run(["termux-volume", "music", "3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "REMINDERS" in globals() and REMINDERS:
         speak(f"Yaad dilane ke liye, aapke {len(REMINDERS)} reminders set hain.")
@@ -1128,6 +1221,7 @@ def handle_good_night():
 
 def handle_work_mode():
     speak("Work mode on! Internet check karke 25 minute ka focus timer laga rahi hoon.")
+    arya_log.push("ARYA", "Work mode on! Internet check karke 25 minute ka focus timer laga rahi hoon.")
     if "check_internet" in globals():
         check_internet()
     if "handle_focus_timer" in globals():
@@ -1139,6 +1233,7 @@ def handle_youtube_play(query):
         speak("Kaun sa gaana ya video chalana hai, Rajababu?")
         return
     speak(f"YouTube par {song} khol rahi hoon.")
+    arya_log.push("ARYA", f"YouTube par {song} khol rahi hoon.")
     url = f"https://www.youtube.com/results?search_query={urllib.parse.quote(song)}"
     subprocess.run(["termux-open-url", url])
 
@@ -1149,6 +1244,7 @@ def verify_pin(query):
     if ARYA_PIN in query:
         return True
     speak("Security check: Kripya apna PIN boliye.")
+    arya_log.push("ARYA", "Security check: Kripya apna PIN boliye.")
     try:
         # Listen once for PIN if available
         if "listen" in globals():
@@ -1158,6 +1254,7 @@ def verify_pin(query):
     except Exception:
         pass
     speak("Galat PIN! Access deny kar diya gaya hai.")
+    arya_log.push("ARYA", "Galat PIN! Access deny kar diya gaya hai.")
     return False
 
 def handle_sms_reader(otp_only=False):
@@ -1166,6 +1263,7 @@ def handle_sms_reader(otp_only=False):
         msgs = json.loads(out) if out.strip() else []
         if not msgs:
             speak("Inbox mein koi naya message nahi mila.")
+            arya_log.push("ARYA", "Inbox mein koi naya message nahi mila.")
             return
         if otp_only:
             for m in msgs:
@@ -1175,16 +1273,20 @@ def handle_sms_reader(otp_only=False):
                     otp = match.group(1)
                     subprocess.run(["termux-clipboard-set", otp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     speak(f"Aapka OTP {otp} hai. Maine ise clipboard par copy kar diya hai.")
+                    arya_log.push("ARYA", f"Aapka OTP {otp} hai. Maine ise clipboard par copy kar diya hai.")
                     return
             speak("Pichhle 3 messages mein koi OTP nahi mila.")
+            arya_log.push("ARYA", "Pichhle 3 messages mein koi OTP nahi mila.")
         else:
             latest = msgs[0]
             sender = latest.get("number", "Unknown")
             body = latest.get("body", "").replace("\n", " ")[:160]
             speak(f"Aakhiri message {sender} se aaya hai: {body}")
+            arya_log.push("ARYA", f"Aakhiri message {sender} se aaya hai: {body}")
     except Exception as e:
         print(f"SMS error: {e}")
         speak("SMS padhne mein dikkat aayi. Termux:API SMS permission check karein.")
+        arya_log.push("ARYA", "SMS padhne mein dikkat aayi. Termux:API SMS permission check karein.")
 
 
 def vibrate(ms=80):
@@ -1278,9 +1380,11 @@ def ask_backup_ai(prompt):
 def send_code_backup_telegram():
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         speak("Telegram Bot Token ya Chat ID set nahi hai.")
+        arya_log.push("ARYA", "Telegram Bot Token ya Chat ID set nahi hai.")
         return
     try:
         speak("Aapki assistant file Telegram par backup ke liye bhej rahi hoon.")
+        arya_log.push("ARYA", "Aapki assistant file Telegram par backup ke liye bhej rahi hoon.")
         ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendDocument"
         res = subprocess.run([
@@ -1291,16 +1395,20 @@ def send_code_backup_telegram():
         ], capture_output=True, text=True, timeout=20)
         if '"ok":true' in res.stdout:
             speak("Backup Telegram par successfully bhej diya gaya hai!")
+            arya_log.push("ARYA", "Backup Telegram par successfully bhej diya gaya hai!")
         else:
             print("Telegram backup error:", res.stdout)
             speak("Backup bhejne mein dikkat aayi.")
+            arya_log.push("ARYA", "Backup bhejne mein dikkat aayi.")
     except Exception as e:
         print("Backup exception:", e)
         speak("Backup send karne mein error aaya.")
+        arya_log.push("ARYA", "Backup send karne mein error aaya.")
 
 
 def handle_news(limit=3):
     speak("Aaj ki taaza khabrein bata rahi hoon.")
+    arya_log.push("ARYA", "Aaj ki taaza khabrein bata rahi hoon.")
     try:
         url = "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -1316,23 +1424,28 @@ def handle_news(limit=3):
                 titles.append(t.strip())
         if titles:
             speak(f"Aaj ki top {len(titles)} khabrein hain: " + ". ".join(titles))
+            arya_log.push("ARYA", f"Aaj ki top {len(titles)} khabrein hain: " + ". ".join(titles))
         else:
             speak("Abhi news headlines nahi mil payi.")
+            arya_log.push("ARYA", "Abhi news headlines nahi mil payi.")
     except Exception as e:
         print("News RSS error:", e)
         speak("News check karne mein thodi dikkat aayi.")
+        arya_log.push("ARYA", "News check karne mein thodi dikkat aayi.")
 
 def handle_good_morning():
     now = datetime.datetime.now()
     dt_str = now.strftime("%A, %d %B %Y")
     tm_str = now.strftime("%I:%M %p")
     speak(f"Good morning Rajababu! Aaj {dt_str} hai aur abhi {tm_str} baj rahe hain.")
+    arya_log.push("ARYA", f"Good morning Rajababu! Aaj {dt_str} hai aur abhi {tm_str} baj rahe hain.")
     # Battery status
     try:
         bat_out = subprocess.run(["termux-battery-status"], capture_output=True, text=True, timeout=15).stdout
         bat = json.loads(bat_out) if bat_out.strip() else {}
         if "percentage" in bat:
             speak(f"Aapke phone ki battery {bat['percentage']} percent hai.")
+            arya_log.push("ARYA", f"Aapke phone ki battery {bat['percentage']} percent hai.")
     except Exception:
         pass
     try:
@@ -1344,6 +1457,7 @@ def handle_good_morning():
         n_txt = af.read_notifications()
         if n_txt:
             speak(f"Notifications summary: {n_txt[:220]}")
+            arya_log.push("ARYA", f"Notifications summary: {n_txt[:220]}")
     except Exception:
         pass
     # Weather briefing
@@ -1352,6 +1466,7 @@ def handle_good_morning():
     # Reminders count
     if "REMINDERS" in globals() and REMINDERS:
         speak(f"Aapke {len(REMINDERS)} reminders set hain.")
+        arya_log.push("ARYA", f"Aapke {len(REMINDERS)} reminders set hain.")
     # Top 3 Live News
     handle_news(limit=3)
 
@@ -1408,6 +1523,7 @@ def handle_vision(query):
         subprocess.run(["termux-camera-photo", "-c", "0", fn], timeout=10)
         if not os.path.exists(fn):
             speak("Photo capture nahi ho payi.")
+            arya_log.push("ARYA", "Photo capture nahi ho payi.")
             return
         with open(fn, "rb") as f:
             img_bytes = f.read()
@@ -1421,11 +1537,13 @@ def handle_vision(query):
         )
         os.remove(fn)
         speak(response.text.strip())
+        arya_log.push("ARYA", response.text.strip())
     except Exception as e:
         print(f"Vision error: {e}")
         if os.path.exists(fn):
             os.remove(fn)
         speak("Photo samajhne mein thodi dikkat aayi.")
+        arya_log.push("ARYA", "Photo samajhne mein thodi dikkat aayi.")
 
 def handle_reminder(query):
     m = re.search(r"(\d{1,2}):(\d{2})", query)
@@ -1438,6 +1556,7 @@ def handle_reminder(query):
     msg = re.sub(r"\d{1,2}:\d{2}", "", msg).strip() or "Aapka scheduled kaam"
     REMINDERS.append((t_str, msg))
     speak(f"{t_str} ke liye reminder set kar diya: {msg}")
+    arya_log.push("ARYA", f"{t_str} ke liye reminder set kar diya: {msg}")
 
 def reminder_monitor():
     while True:
@@ -1445,6 +1564,7 @@ def reminder_monitor():
         for item in list(REMINDERS):
             if item[0] == now_str:
                 speak(f"Rajababu! Reminder hai: {item[1]}")
+                arya_log.push("ARYA", f"Rajababu! Reminder hai: {item[1]}")
                 REMINDERS.remove(item)
         time.sleep(30)
 
@@ -1456,6 +1576,7 @@ def handle_hisab_report():
     if budget > 0:
         msg += f" Budget {budget} mein se {rem} rupaye bache hain."
     speak(msg)
+    arya_log.push("ARYA", msg)
     if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID:
         try:
             ru = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote(msg)}"
@@ -1472,8 +1593,10 @@ def handle_notes(query, low):
             content = f.read().strip()
         if not content:
             speak("Notes file khali hai.")
+            arya_log.push("ARYA", "Notes file khali hai.")
         else:
             speak("Aapke aakhiri notes hain: " + ". ".join(content.splitlines()[-3:]))
+            arya_log.push("ARYA", "Aapke aakhiri notes hain: " + ". ".join(content.splitlines()[-3:]))
     else:
         note_text = clean_query(query)
         if not note_text:
@@ -1483,6 +1606,7 @@ def handle_notes(query, low):
         with open(NOTES_FILE, "a", encoding="utf-8") as f:
             f.write(f"[{stamp}] {note_text}\n")
         speak(f"Note save kar liya: {note_text}")
+        arya_log.push("ARYA", f"Note save kar liya: {note_text}")
 
 def handle_clipboard(low):
     try:
@@ -1490,6 +1614,7 @@ def handle_clipboard(low):
         clip = res.stdout.strip()
         if not clip:
             speak("Clipboard khali hai.")
+            arya_log.push("ARYA", "Clipboard khali hai.")
             return
         if any(w in low for w in ["explain", "samjhao", "short", "bhojpuri", "translate", "anuvad", "hindi"]):
             response = client.models.generate_content(
@@ -1497,16 +1622,20 @@ def handle_clipboard(low):
                 contents=f"User instruction: {low}. Text: {clip}. Short (1-2 line) mein jawab do."
             )
             speak(response.text.strip())
+            arya_log.push("ARYA", response.text.strip())
             response = client.models.generate_content(
                 model="gemini-3.5-flash-lite",
                 contents=f"Ise natural Hindi mein translate karo (sirf translation do): {clip}"
             )
             speak(response.text)
+            arya_log.push("ARYA", response.text)
         else:
             speak(f"Clipboard mein likha hai: {clip[:200]}")
+            arya_log.push("ARYA", f"Clipboard mein likha hai: {clip[:200]}")
     except Exception as e:
         print(f"Clipboard error: {e}")
         speak("Clipboard nahi padh pa rahi.")
+        arya_log.push("ARYA", "Clipboard nahi padh pa rahi.")
 
 def get_mode_instruction():
     if current_mode == "gutter":
@@ -1540,11 +1669,13 @@ def ask_gemini(user_text):
         chat_history.append(f"Arya: {reply}")
         save_memory(chat_history)
         speak(reply)
+        arya_log.push("ARYA", reply)
     except Exception as e:
         print(f"API Error: {e}")
         fb = ask_backup_ai(prompt) if "ask_backup_ai" in globals() else None
         if fb:
             speak(fb)
+            arya_log.push("ARYA", fb)
         else:
             speak("Server par abhi thoda load hai, ek second baad phir try karein.")
 
@@ -1574,6 +1705,7 @@ def handle_screen_reader(query="Is screen par kya likha hai?"):
         res = subprocess.run(["screencap", "-p", fn], capture_output=True, text=True, timeout=8)
         if not os.path.exists(fn) or os.path.getsize(fn) == 0:
             speak("Screen capture nahi ho paya. Android security ki wajah se bina root ya Shizuku ke screencap block ho sakta hai.")
+            arya_log.push("ARYA", "Screen capture nahi ho paya. Android security ki wajah se bina root ya Shizuku ke screencap block ho sakta hai.")
             return
         with open(fn, "rb") as f:
             img_bytes = f.read()
@@ -1587,24 +1719,29 @@ def handle_screen_reader(query="Is screen par kya likha hai?"):
         )
         os.remove(fn)
         speak(response.text.strip())
+        arya_log.push("ARYA", response.text.strip())
     except Exception as e:
         print("Screen OCR error:", e)
         if os.path.exists(fn):
             os.remove(fn)
         speak("Screen padhne mein dikkat aayi.")
+        arya_log.push("ARYA", "Screen padhne mein dikkat aayi.")
 
 def handle_system_controls(low):
     """Bluetooth, Hotspot, aur DND settings kholne / toggle karne ke liye"""
     if "hotspot" in low or "हॉटस्पॉट" in low:
         speak("Hotspot settings khol rahi hoon.")
+        arya_log.push("ARYA", "Hotspot settings khol rahi hoon.")
         subprocess.run(["am", "start", "-n", "com.android.settings/.TetherSettings"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
     elif "bluetooth" in low or "ब्लूटूथ" in low:
         speak("Bluetooth settings khol rahi hoon.")
+        arya_log.push("ARYA", "Bluetooth settings khol rahi hoon.")
         subprocess.run(["am", "start", "-a", "android.settings.BLUETOOTH_SETTINGS"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
     elif "dnd" in low or "do not disturb" in low or "silent" in low or "डिस्टर्ब" in low:
         speak("Do Not Disturb settings khol rahi hoon.")
+        arya_log.push("ARYA", "Do Not Disturb settings khol rahi hoon.")
         subprocess.run(["am", "start", "-a", "android.settings.ZEN_MODE_SETTINGS"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
     return False
@@ -1620,13 +1757,16 @@ def handle_voice_note(query, low):
     if any(w in low for w in ["pichli recording", "last note", "last recording", "aakhiri note", "पिछली रिकॉर्डिंग"]):
         if not os.path.exists(VOICE_NOTES_FILE):
             speak("Abhi koi voice note save nahi hai.")
+            arya_log.push("ARYA", "Abhi koi voice note save nahi hai.")
             return
         with open(VOICE_NOTES_FILE, "r", encoding="utf-8") as f:
             lines = [ln.strip() for ln in f if ln.strip()]
         if lines:
             speak("Aakhiri recording mein aapne kaha tha: " + lines[-1])
+            arya_log.push("ARYA", "Aakhiri recording mein aapne kaha tha: " + lines[-1])
         else:
             speak("Notes file abhi khali hai.")
+            arya_log.push("ARYA", "Notes file abhi khali hai.")
         return
 
     # Record aur transcribe karein (10 second ka simple speech capture)
@@ -1637,6 +1777,7 @@ def handle_voice_note(query, low):
         with open(VOICE_NOTES_FILE, "a", encoding="utf-8") as f:
             f.write(f"[{ts}] {txt}\n")
         speak("Voice note text mein save ho gaya: " + txt)
+        arya_log.push("ARYA", "Voice note text mein save ho gaya: " + txt)
     else:
         speak("Awaaz clear nahi aayi, dubara try karein.")
 
@@ -1648,6 +1789,7 @@ def handle_smart_doc_reader(query):
         subprocess.run(["termux-camera-photo", "-c", "0", fn], timeout=10)
         if not os.path.exists(fn):
             speak("Photo nahi khinch payi.")
+            arya_log.push("ARYA", "Photo nahi khinch payi.")
             return
         with open(fn, "rb") as f:
             img_bytes = f.read()
@@ -1661,11 +1803,13 @@ def handle_smart_doc_reader(query):
         )
         os.remove(fn)
         speak(response.text.strip())
+        arya_log.push("ARYA", response.text.strip())
     except Exception as e:
         print("Doc reader error:", e)
         if os.path.exists(fn):
             os.remove(fn)
         speak("Document padhne mein dikkat aayi.")
+        arya_log.push("ARYA", "Document padhne mein dikkat aayi.")
 
 def handle_receipt_scanner():
     """Bill ki photo kheench kar item & amount nikaalta hai aur arya_cloud mein add karta hai"""
@@ -1675,6 +1819,7 @@ def handle_receipt_scanner():
         subprocess.run(["termux-camera-photo", "-c", "0", fn], timeout=10)
         if not os.path.exists(fn):
             speak("Receipt ki photo nahi mil payi.")
+            arya_log.push("ARYA", "Receipt ki photo nahi mil payi.")
             return
         with open(fn, "rb") as f:
             img_bytes = f.read()
@@ -1692,6 +1837,7 @@ def handle_receipt_scanner():
         m = re.search(r"\{.*?\}", raw, re.DOTALL)
         if not m:
             speak("Bill se amount samajh nahi aaya.")
+            arya_log.push("ARYA", "Bill se amount samajh nahi aaya.")
             return
         info = json.loads(m.group(0))
         item = str(info.get("item", "Bill Item")).strip()
@@ -1699,13 +1845,16 @@ def handle_receipt_scanner():
         if amount > 0:
             ok, reply = arya_cloud.add_expense(item, amount)
             speak(f"Receipt scan ho gayi! {reply}")
+            arya_log.push("ARYA", f"Receipt scan ho gayi! {reply}")
         else:
             speak("Is photo mein valid total amount nahi mila.")
+            arya_log.push("ARYA", "Is photo mein valid total amount nahi mila.")
     except Exception as e:
         print("Receipt scan error:", e)
         if os.path.exists(fn):
             os.remove(fn)
         speak("Receipt scan karne mein dikkat aayi.")
+        arya_log.push("ARYA", "Receipt scan karne mein dikkat aayi.")
 
 def handle_macros(low):
     """Ek shabd mein kai kaam: Good Night aur Gaming Mode"""
@@ -1716,10 +1865,13 @@ def handle_macros(low):
         subprocess.run(["termux-brightness", "25"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if "REMINDERS" in globals() and REMINDERS:
             speak(f"Kal ke liye {len(REMINDERS)} reminder set hain.")
+            arya_log.push("ARYA", f"Kal ke liye {len(REMINDERS)} reminder set hain.")
         speak("Ab main sleep mode mein ja rahi hoon.")
+        arya_log.push("ARYA", "Ab main sleep mode mein ja rahi hoon.")
         return "sleep"
     elif any(w in low for w in ["gaming mode", "free fire mode", "गेमिंग मोड"]):
         speak("Gaming Mode ON! DND settings khol rahi hoon aur Free Fire start kar rahi hoon.")
+        arya_log.push("ARYA", "Gaming Mode ON! DND settings khol rahi hoon aur Free Fire start kar rahi hoon.")
         subprocess.run(["termux-volume", "music", "13"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["am", "start", "-a", "android.settings.ZEN_MODE_SETTINGS"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["monkey", "-p", "com.dts.freefireth", "-c", "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1738,9 +1890,11 @@ def handle_live_interpreter(user_text):
             )
         )
         speak(response.text.strip())
+        arya_log.push("ARYA", response.text.strip())
     except Exception as e:
         print("Translate error:", e)
         speak("Translate karne mein dikkat aayi.")
+        arya_log.push("ARYA", "Translate karne mein dikkat aayi.")
 # ==================== END ARYA ULTRA PRO ADDONS ====================
 
 def main():
@@ -1763,28 +1917,35 @@ def main():
     threading.Thread(target=morning_briefing_monitor, daemon=True).start()
 
     speak("Main Arya hoon")
+    arya_log.push("ARYA", "Main Arya hoon")
     active_until = time.time() + 30
 
     try:
         while True:
             is_active = time.time() < active_until
+            arya_duck.duck(2)
             user_text = listen(active=is_active)
+            arya_duck.restore()
+            if user_text: arya_log.push("YOU", user_text)
             if user_text and any(k in user_text.lower() for k in ["ye kya hai", "yeh kya hai", "camera", "photo dekho", "saamne kya hai", "read photo"]):
                 _vis_ans = arya_vision.analyze_camera(user_text)
                 print("ARYA: " + _vis_ans)
                 speak(_vis_ans)
+                arya_log.push("ARYA", _vis_ans)
                 continue
             if user_text and any(k in user_text.lower() for k in ["notification", "naya message", "messages padho", "kisne call"]):
                 _kw = "whatsapp" if "whatsapp" in user_text.lower() else None
                 _not_ans = arya_notify.read_notifications(_kw)
                 print("ARYA: " + _not_ans)
                 speak(_not_ans)
+                arya_log.push("ARYA", _not_ans)
                 continue
             if user_text:
                 _act_ans = arya_actions.handle_all(user_text)
                 if _act_ans:
                     print("ARYA: " + _act_ans)
                     speak(_act_ans)
+                    arya_log.push("ARYA", _act_ans)
                     continue
             if user_text and any(k in user_text.lower() for k in ["song", "gaana", "gana", "music", "chala", "play", "dusra", "doosra", "next", "change", "agla"]):
                 q = user_text.lower()
@@ -1794,6 +1955,7 @@ def main():
                 ans = arya_music.play_youtube_song(user_text)
                 print(f"ARYA: {ans}")
                 speak(ans)
+                arya_log.push("ARYA", ans)
                 continue
             if not user_text:
                 continue
@@ -1825,17 +1987,21 @@ def main():
             elif "funny mode" in low or "comedy mode" in low:
                 current_mode = "funny"
                 speak("Funny mode ON! Ab hansi nahi rukegi.")
+                arya_log.push("ARYA", "Funny mode ON! Ab hansi nahi rukegi.")
             elif "serious mode" in low:
                 current_mode = "serious"
                 speak("Serious mode ON. Boliye kya kaam hai.")
+                arya_log.push("ARYA", "Serious mode ON. Boliye kya kaam hai.")
             elif "normal mode" in low:
                 current_mode = "normal"
                 speak("Normal mode par wapas aa gayi hoon.")
+                arya_log.push("ARYA", "Normal mode par wapas aa gayi hoon.")
             # 1. Study / Work Mode Shortcut
             elif any(w in low for w in ["study mode", "work mode", "padhai mode", "kaam ka mode"]):
                 current_mode = "serious"
                 subprocess.run(["termux-brightness", "140"])
                 speak("Study aur work mode ON. Brightness normal kar di aur serious mode active hai.")
+                arya_log.push("ARYA", "Study aur work mode ON. Brightness normal kar di aur serious mode active hai.")
             # 2. Good Morning Routine
             elif any(w in low for w in ["good morning", "suprabhat", "गुड मॉर्निंग"]):
                 handle_good_morning()
@@ -1854,34 +2020,44 @@ def main():
             elif any(k in low for k in ["mere samne kya hai", "saamne kya hai", "camera se dekho", "ye kya hai", "photo dekh"]):
                 speak("Dekh rahi hoon, ek second...")
                 speak(mega.analyze_camera_vision())
+                arya_log.push("ARYA", mega.analyze_camera_vision())
                 continue
             elif "note likho" in low or "note save" in low:
                 _nt = low.replace("note likho", "").replace("note save", "").strip()
                 speak(mega.save_smart_note(_nt if _nt else user_text))
+                arya_log.push("ARYA", mega.save_smart_note(_nt if _nt else user_text))
                 continue
             elif any(k in low for k in ["notes batao", "aaj ke notes", "note padho"]):
                 speak(mega.read_notes_summary())
+                arya_log.push("ARYA", mega.read_notes_summary())
                 continue
             elif "clipboard translate" in low:
                 speak(mega.read_or_translate_clipboard(translate=True))
+                arya_log.push("ARYA", mega.read_or_translate_clipboard(translate=True))
                 continue
             elif "clipboard" in low:
                 speak(mega.read_or_translate_clipboard(translate=False))
+                arya_log.push("ARYA", mega.read_or_translate_clipboard(translate=False))
                 continue
             elif "good night" in low or "shanti mode" in low or "sone ja raha" in low:
                 speak(mega.good_night_routine())
+                arya_log.push("ARYA", mega.good_night_routine())
                 continue
             elif any(k in low for k in ["zip backup", "full backup", "telegram backup"]):
                 speak(master.create_and_send_zip_backup())
+                arya_log.push("ARYA", master.create_and_send_zip_backup())
                 continue
             elif any(k in low for k in ["story sunao", "kahani sunao", "sci fi story"]):
                 speak(master.tell_scifi_story())
+                arya_log.push("ARYA", master.tell_scifi_story())
                 continue
             elif any(k in low for k in ["quiz mode", "quiz poocho", "sawal poocho"]):
                 speak(master.ask_tech_quiz())
+                arya_log.push("ARYA", master.ask_tech_quiz())
                 continue
             elif master.resolve_alias(low):
                 speak(master.resolve_alias(low))
+                arya_log.push("ARYA", master.resolve_alias(low))
                 continue
             elif any(k in low for k in ["chup ho jao", "sleep mode", "quiet mode"]):
                 speak("Theek hai, 60 second ke liye chup hoon.")
@@ -1889,24 +2065,31 @@ def main():
                 continue
             elif any(k in low for k in ["mausam", "weather", "barish"]):
                 speak(smart.get_live_weather())
+                arya_log.push("ARYA", smart.get_live_weather())
                 continue
             elif any(k in low for k in ["total kharcha", "kitna kharcha", "expense total"]):
                 speak(smart.get_total_expenses())
+                arya_log.push("ARYA", smart.get_total_expenses())
                 continue
             elif any(k in low for k in ["rupaye", "kharcha add", "expense add"]):
                 speak(smart.add_smart_expense(low))
+                arya_log.push("ARYA", smart.add_smart_expense(low))
                 continue
             elif "memory clear" in low or "bhool jao" in low:
                 speak(arya_ai.clear_memory())
+                arya_log.push("ARYA", arya_ai.clear_memory())
                 continue
             elif "gaming mode" in low or "game mode" in low:
                 speak(app_pack.enable_gaming_mode())
+                arya_log.push("ARYA", app_pack.enable_gaming_mode())
                 continue
             elif any(k in low for k in ["kholo", "open "]) and any(a in low for a in ["free fire", "freefire", "whatsapp", "instagram", "chrome", "telegram", "camera", "youtube"]):
                 speak(ultra.smart_open_app(low))
+                arya_log.push("ARYA", ultra.smart_open_app(low))
                 continue
             elif any(k in low for k in ["jarvis mode", "gamer mode", "dost mode", "desi mode"]):
                 speak(ultra.set_persona(low))
+                arya_log.push("ARYA", ultra.set_persona(low))
                 continue
             elif "yaad dila" in low or "reminder" in low:
                 import re as _re
@@ -1971,24 +2154,29 @@ def main():
             # 19. Apps
             elif any(w in low for w in ["whatsapp", "व्हाट्सएप", "what's app"]):
                 speak("WhatsApp khol rahi hoon.")
+                arya_log.push("ARYA", "WhatsApp khol rahi hoon.")
                 subprocess.run(["termux-open-url", "whatsapp://send"])
                 input("\n[WhatsApp khul gaya... Dobara sunne ke liye Enter dabayein] ")
             elif "instagram" in low or "insta" in low:
                 speak("Instagram khol rahi hoon.")
+                arya_log.push("ARYA", "Instagram khol rahi hoon.")
                 subprocess.run(["termux-open-url", "instagram://"])
                 input("\n[Instagram khul gaya... Dobara sunne ke liye Enter dabayein] ")
             elif "telegram" in low:
                 speak("Telegram khol rahi hoon.")
+                arya_log.push("ARYA", "Telegram khol rahi hoon.")
                 subprocess.run(["termux-open-url", "tg://"])
                 input("\n[Telegram khul gaya... Dobara sunne ke liye Enter dabayein] ")
             elif any(w in low for w in ["maps", "map", "rasta", "navigation"]):
                 q = urllib.parse.quote(clean_query(user_text))
                 speak("Google Maps khol rahi hoon.")
+                arya_log.push("ARYA", "Google Maps khol rahi hoon.")
                 subprocess.run(["termux-open-url", f"https://www.google.com/maps/search/{q}"])
                 input("\n[Maps khul gaya... Dobara sunne ke liye Enter dabayein] ")
             elif "google" in low or "search" in low:
                 q = urllib.parse.quote(clean_query(user_text))
                 speak("Google par search kar rahi hoon.")
+                arya_log.push("ARYA", "Google par search kar rahi hoon.")
                 subprocess.run(["termux-open-url", f"https://www.google.com/search?q={q}"])
                 input("\n[Search khul gaya... Dobara sunne ke liye Enter dabayein] ")
             # 20. Background Audio Music
@@ -2018,19 +2206,23 @@ def handle_hisab_report():
         speak(f"Aaj ka total kharcha {today_total:.0f} rupaye hai, aur is mahine ka total {month_total:.0f} rupaye hai.")
     except Exception as e:
         speak(f"Report laane mein dikkat aayi: {e}")
+        arya_log.push("ARYA", f"Report laane mein dikkat aayi: {e}")
 
 def handle_expense(user_text, low):
     if "delete" in low or any(w in low for w in ["last", "pichla", "aakhri", "hatao"]):
         ok, reply = arya_cloud.delete_last_expense()
         speak(reply)
+        arya_log.push("ARYA", reply)
         return
     if "total" in low or "kitna" in low:
         if any(k in low for k in ["month", "mahine", "mahina"]):
             total = arya_cloud.get_total("month")
             speak(f"Is mahine ka total kharcha {total:.0f} rupaye hai.")
+            arya_log.push("ARYA", f"Is mahine ka total kharcha {total:.0f} rupaye hai.")
         else:
             total = arya_cloud.get_total("today")
             speak(f"Aaj ka total kharcha {total:.0f} rupaye hai.")
+            arya_log.push("ARYA", f"Aaj ka total kharcha {total:.0f} rupaye hai.")
         return
     match = re.search(r"(\d+(?:\.\d+)?)", low)
     if match:
@@ -2041,6 +2233,7 @@ def handle_expense(user_text, low):
         item = item.strip().title() or "General Item"
         ok, reply = arya_cloud.add_expense(item, amount)
         speak(reply)
+        arya_log.push("ARYA", reply)
     else:
         speak("Amount samajh nahi aaya, dubara boliye.")
 
@@ -2052,6 +2245,7 @@ def handle_notes(user_text, low):
     if note_text:
         ok, reply = arya_cloud.add_note(note_text)
         speak(reply)
+        arya_log.push("ARYA", reply)
     else:
         speak("Kya note save karna hai, woh bhi boliye.")
 # --- END ARYA CLOUD OVERRIDES ---

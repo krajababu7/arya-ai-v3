@@ -8,3 +8,7 @@ arya_backups/
 .env
 .bashrc
 *.bak*
+*secret*
+.arya_*.json
+.arya_*.jpg
+.arya_*.pid
