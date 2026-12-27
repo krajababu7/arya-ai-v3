@@ -1,3 +1,4 @@
+import arya_music
 import arya_voice
 import arya_smart_pack as smart
 import arya_ai
@@ -1756,6 +1757,15 @@ def main():
         while True:
             is_active = time.time() < active_until
             user_text = listen(active=is_active)
+            if user_text and any(k in user_text.lower() for k in ["song", "gaana", "gana", "music", "chala", "play", "dusra", "doosra", "next", "change", "agla"]):
+                q = user_text.lower()
+                for w in ["youtube kholo", "youtube", "usmein", "usme", "kholo", "play", "karo", "chala", "banao", "sunao", "arya", "hey"]:
+                    q = q.replace(w, "")
+                q = q.strip() or "hindi song"
+                ans = arya_music.play_youtube_song(user_text)
+                print(f"ARYA: {ans}")
+                speak(ans)
+                continue
             if not user_text:
                 continue
 
