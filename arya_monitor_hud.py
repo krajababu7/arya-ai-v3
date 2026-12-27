@@ -1,3 +1,4 @@
+import arya_coder
 import arya_log
 import json, subprocess, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -400,7 +401,27 @@ setInterval(async () => {
     }
   } catch (e) {}
 }, 2500);
+
+async function runCode() {
+  const inp = document.getElementById("codeTask");
+  const task = (inp.value || "").trim();
+  if (!task) return;
+  document.getElementById("log").textContent = "[AUTO-CODER] Running: " + task;
+  try {
+    const r = await fetch("/api?type=code&task=" + encodeURIComponent(task));
+    const d = await r.json();
+    document.getElementById("log").textContent = d.reply || "Done.";
+  } catch (e) {
+    document.getElementById("log").textContent = "HUD Error: " + e;
+  }
+}
+
 </script>
+
+<div style="position:fixed;bottom:52px;left:12px;right:12px;display:flex;gap:8px;z-index:999;">
+  <input id="codeTask" placeholder="Auto-Coder task likho..." style="flex:1;padding:8px 10px;background:#07131a;color:#00f0ff;border:1px solid #00f0ff;border-radius:6px;font-family:monospace;">
+  <button onclick="runCode()" style="padding:8px 14px;background:#00f0ff;color:#001018;font-weight:bold;border:none;border-radius:6px;cursor:pointer;">RUN CODE</button>
+</div>
 </body>
 </html>"""
 
@@ -446,6 +467,9 @@ class Handler(BaseHTTPRequestHandler):
                 data = {"reply": arya_vision.analyze_camera()}
             elif typ == "logs":
                 data = {"logs": arya_log.get_recent()}
+            elif typ == "code":
+                task = qs.get("task", [""])[0].strip()
+                data = {"reply": arya_coder.auto_code(task) if task else "Task empty hai."}
             else:
                 data = {"reply": "OK"}
 

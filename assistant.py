@@ -1,3 +1,4 @@
+import arya_offline
 import arya_coder
 import time as _t
 LAST_SPOKEN = ""
@@ -1931,6 +1932,11 @@ def main():
         while True:
             is_active = time.time() < active_until
             user_text = listen(active=is_active)
+            _off = arya_offline.offline_reply(user_text) if user_text else None
+            if _off:
+                print("ARYA: " + _off)
+                speak(_off)
+                continue
             if user_text and any(k in user_text.lower() for k in ["script banao", "code likho", "auto code", "python script", "program banao"]):
                 speak("Thik hai Rajababu, code likh kar test kar rahi hoon.")
                 _code_ans = arya_coder.auto_code(user_text)
