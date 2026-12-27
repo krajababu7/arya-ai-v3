@@ -1,3 +1,4 @@
+import arya_coder
 import time as _t
 LAST_SPOKEN = ""
 import arya_duck
@@ -1930,6 +1931,12 @@ def main():
         while True:
             is_active = time.time() < active_until
             user_text = listen(active=is_active)
+            if user_text and any(k in user_text.lower() for k in ["script banao", "code likho", "auto code", "python script", "program banao"]):
+                speak("Thik hai Rajababu, code likh kar test kar rahi hoon.")
+                _code_ans = arya_coder.auto_code(user_text)
+                print("ARYA: " + _code_ans)
+                speak(_code_ans[:180])
+                continue
             if user_text and LAST_SPOKEN:
                 _u = [w for w in user_text.lower().split() if len(w) > 2]
                 if _u and sum(1 for w in _u if w in LAST_SPOKEN) / len(_u) >= 0.6:
