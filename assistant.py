@@ -217,6 +217,7 @@ def speak(text):
     try:
         print(f"ARYA: {text}")
         arya_voice.speak_natural(text)
+        time.sleep(1.2)
         return
     except Exception:
         pass

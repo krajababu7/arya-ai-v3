@@ -1,3 +1,4 @@
+import arya_music
 import re
 import json
 import arya_ai
@@ -14,6 +15,7 @@ Available tools:
 - {"tool": "total_expense", "arg": ""}
 - {"tool": "save_note", "arg": "note text"}
 - {"tool": "read_notes", "arg": ""}
+- {"tool": "play_song", "arg": "song ya singer ka naam"}
 - {"tool": "open_app", "arg": "app name jaise free fire, whatsapp, youtube, instagram"}
 - {"tool": "save_fact", "arg": "permanent fact ya preference yaad rakhne ke liye"}
 - {"tool": "recall_fact", "arg": "search keyword ya empty"}
@@ -39,6 +41,7 @@ def run_agent(user_text):
         if tool == "total_expense": return smart.get_total_expenses()
         if tool == "save_note": return mega.save_smart_note(arg or user_text)
         if tool == "read_notes": return mega.read_notes_summary()
+        if tool == "play_song": return arya_music.play_youtube_song(arg)
         if tool == "open_app": return ultra.smart_open_app(arg)
         if tool == "save_fact": return db.save_fact(arg or user_text)
         if tool == "recall_fact": return db.recall_facts(arg)
