@@ -27,7 +27,7 @@ def analyze_camera(prompt="Is photo mein kya hai? Short aur clear Hinglish mein 
         return f"Photo read error: {e}"
 
     # 3. Gemini Vision API call
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
     payload = {
         "contents": [{
             "parts": [
