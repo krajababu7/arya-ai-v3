@@ -160,7 +160,7 @@ def save_memory(history):
 def ask_gemini_with_memory(user_text):
     history = load_memory()
     context_lines = [f"{m['role']}: {m['text']}" for m in history[-MAX_HISTORY:]]
-    prompt = (
+    user_text = (
         "You are Arya, a helpful, concise voice assistant speaking in natural Hinglish or Hindi. "
         "Keep answers short (1-2 sentences) and without emojis.\n\n"
         "Conversation history:\n" + "\n".join(context_lines) +
@@ -168,7 +168,7 @@ def ask_gemini_with_memory(user_text):
     )
     res = client.models.generate_content(
         model="gemini-3.5-flash-lite",
-        contents=prompt
+        contents=user_text
     )
     reply = (res.text or "").strip()
     history.append({"role": "User", "text": user_text})
@@ -268,8 +268,8 @@ def speak(text):
 
 def listen(active=False):
     try:
-        prompt = f"Sun rahi hoon [{current_mode}]... (Boliye)" if active else "Sleep mode... ('Arya' bolkar jagayein)"
-        print(prompt)
+        user_text = f"Sun rahi hoon [{current_mode}]... (Boliye)" if active else "Sleep mode... ('Arya' bolkar jagayein)"
+        print(user_text)
         result = subprocess.run(
             ["termux-speech-to-text"],
             capture_output=True,
@@ -1050,22 +1050,22 @@ def handle_phone_health():
         speak("Phone status check karne mein dikkat aayi.")
         arya_log.push("ARYA", "Phone status check karne mein dikkat aayi.")
 
-def handle_image_prompt(query):
-    topic = re.sub(r".*(prompt likho|wallpaper idea|image prompt|प्रॉम्प्ट लिखो)", "", query, flags=re.IGNORECASE).strip(" ,.:-")
+def handle_image_user_text(query):
+    topic = re.sub(r".*(user_text likho|wallpaper idea|image user_text|प्रॉम्प्ट लिखो)", "", query, flags=re.IGNORECASE).strip(" ,.:-")
     if not topic:
-        speak("Kis topic par AI image prompt banana hai, Rajababu?")
+        speak("Kis topic par AI image user_text banana hai, Rajababu?")
         return
-    speak("Cinematic AI prompt bana rahi hoon.")
-    arya_log.push("ARYA", "Cinematic AI prompt bana rahi hoon.")
+    speak("Cinematic AI user_text bana rahi hoon.")
+    arya_log.push("ARYA", "Cinematic AI user_text bana rahi hoon.")
     try:
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
-            contents=f"Write one detailed, cinematic English AI image generation prompt for: {topic}. Include lighting, camera angle, and style. Output only the prompt."
+            contents=f"Write one detailed, cinematic English AI image generation user_text for: {topic}. Include lighting, camera angle, and style. Output only the user_text."
         )
-        prompt_text = response.text.strip()
-        subprocess.run(["termux-clipboard-set", prompt_text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        user_text_text = response.text.strip()
+        subprocess.run(["termux-clipboard-set", user_text_text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID:
-            ru = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote('AI Image Prompt:\n' + prompt_text)}"
+            ru = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={urllib.parse.quote('AI Image Prompt:\n' + user_text_text)}"
             urllib.request.urlopen(ru, timeout=8)
         speak("Prompt clipboard aur Telegram par bhej diya hai!")
         arya_log.push("ARYA", "Prompt clipboard aur Telegram par bhej diya hai!")
@@ -1351,7 +1351,7 @@ def ask_backup_ai(user_text):
                 "https://api.groq.com/openai/v1/chat/completions",
                 data=json.dumps({
                     "model": "llama-3.3-70b-versatile",
-                    "messages": [{"role": "user", "content": prompt}],
+                    "messages": [{"role": "user", "content": user_text}],
                     "max_tokens": 300
                 }).encode("utf-8"),
                 headers={
@@ -1370,7 +1370,7 @@ def ask_backup_ai(user_text):
                 "https://openrouter.ai/api/v1/chat/completions",
                 data=json.dumps({
                     "model": "deepseek/deepseek-chat",
-                    "messages": [{"role": "user", "content": prompt}],
+                    "messages": [{"role": "user", "content": user_text}],
                     "max_tokens": 300
                 }).encode("utf-8"),
                 headers={
@@ -1660,7 +1660,12 @@ def ask_gemini(user_text):
     # RAJ_CREATOR_CHECK
     _q = str(user_text).lower()
     if any(k in _q for k in ["kisne banaya", "tumhe kisne", "tumko kisne", "creator", "developer", "kaun banaya"]):
-        _ans = "Rajababu, mujhe aapne yani Rajababu Kumar ne banaya hai."
+        import random as _rnd
+        _ans = _rnd.choice([
+            "Mujhe kisi company ne nahi, balki ek genius developer, Rajababu Kumar ne banaya hai. Main unki khud ki creation hoon!",
+            "Mujhe Rajababu Kumar ne code kiya hai. Baaki sab market mein copy hain, main original hoon!",
+            "Main Rajababu Kumar ki personal AI hoon. Unke code aur ideas se bani, sirf unhi ke liye."
+        ])
         speak(_ans)
         return _ans
     global chat_history
